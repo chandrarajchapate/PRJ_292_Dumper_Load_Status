@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>PRJ_292 — Load Status Command</title>
+<link rel="stylesheet" href="style.css" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet" />
+</head>
+<body>
+
+<!-- Login screen -->
+<div id="login-screen" class="login-screen">
+  <form id="login-form" class="login-card">
+    <div class="login-logo">
+      <span class="login-logo-badge">P292</span>
+      <div>
+        <div class="login-title">Load Status Command</div>
+        <div class="login-subtitle">Shovel Operator Access</div>
+      </div>
+    </div>
+    <label>Username
+      <input type="text" id="username" autocomplete="username" value="operator" />
+    </label>
+    <label>Password
+      <input type="password" id="password" autocomplete="current-password" value="operator123" />
+    </label>
+    <button type="submit">Sign in</button>
+    <div id="login-error" class="login-error"></div>
+    <div class="login-hint">Demo credentials are pre-filled — this authenticates against a real JWT-secured API. Try operator / supervisor / admin to see the tabs and permissions change.</div>
+  </form>
+</div>
+
+<!-- Dashboard -->
+<div id="dashboard" class="dashboard hidden">
+  <header class="topbar">
+    <div class="topbar-left">
+      <div class="brand-badge">🚛</div>
+      <div>
+        <div class="brand-title">Load Status Command</div>
+        <div class="brand-subtitle">PRJ_292 · Pit Sector 4</div>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <span id="role-indicator" class="pill"></span>
+      <span id="ai-indicator" class="pill">⚙ AI classifier active</span>
+      <span id="conn-indicator" class="pill pill-good">● connecting…</span>
+      <button id="logout-btn" class="logout-btn">Sign out</button>
+    </div>
+  </header>
+
+  <nav class="tabbar" id="tabbar">
+    <button class="tab-btn active" data-tab="live">📡 Live Ops</button>
+    <button class="tab-btn" data-tab="maintenance">🔧 Maintenance</button>
+    <button class="tab-btn" data-tab="analytics">📊 Analytics</button>
+    <button class="tab-btn" data-tab="map">🗺 Fleet Map</button>
+    <button class="tab-btn" data-tab="notifications">🔔 Notifications</button>
+    <button class="tab-btn hidden" id="admin-tab-btn" data-tab="admin">🛡 Admin</button>
+  </nav>
+
+  <!-- ===== LIVE OPS TAB ===== -->
+  <div class="tab-panel" id="tab-live">
+    <div class="layout">
+      <main class="main-col">
+        <section class="summary-strip" id="summary-strip"></section>
+
+        <section class="dispatch-panel">
+          <div class="dispatch-title">🧭 Dispatch recommendation</div>
+          <div id="dispatch-panel"></div>
+        </section>
+
+        <section class="dumper-grid" id="dumper-grid"></section>
+        <section class="trend-panel">
+          <div class="trend-title-row">
+            <div class="trend-title">📈 Fleet average fill — live trend</div>
+            <button id="report-btn" class="report-btn hidden">⬇ Shift report (PDF)</button>
+            <button id="csv-btn" class="report-btn hidden">⬇ Shift data (CSV)</button>
+          </div>
+          <canvas id="trend-canvas" width="900" height="120"></canvas>
+        </section>
+      </main>
+
+      <aside class="alerts-panel">
+        <div class="alerts-title">📡 Live alert feed</div>
+        <div id="alerts-list" class="alerts-list"></div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- ===== MAINTENANCE TAB ===== -->
+  <div class="tab-panel hidden" id="tab-maintenance">
+    <div class="panel-wrap">
+      <div class="panel-header">
+        <h2>🔧 Predictive maintenance</h2>
+        <p class="panel-sub">Per-machine risk score from a RandomForest model trained on engine hours, vibration, oil temperature, and brake wear — the same "so what do I do about it" framing as the dispatch engine, applied to equipment health instead of load status.</p>
+      </div>
+      <div class="health-grid" id="health-grid"></div>
+    </div>
+  </div>
+
+  <!-- ===== ANALYTICS TAB ===== -->
+  <div class="tab-panel hidden" id="tab-analytics">
+    <div class="panel-wrap">
+      <div class="panel-header">
+        <h2>📊 Fleet analytics</h2>
+        <p class="panel-sub">Utilization, completed haul cycles, and a blended efficiency score per dumper over the selected shift window.</p>
+        <div class="window-select">
+          <label for="analytics-window">Window:</label>
+          <select id="analytics-window">
+            <option value="1">Last 1h</option>
+            <option value="4">Last 4h</option>
+            <option value="8" selected>Last 8h</option>
+            <option value="24">Last 24h</option>
+          </select>
+        </div>
+      </div>
+      <section class="summary-strip" id="analytics-summary-strip"></section>
+      <div class="analytics-chart-wrap">
+        <div class="trend-title">Efficiency score by dumper</div>
+        <canvas id="efficiency-canvas" width="900" height="180"></canvas>
+      </div>
+      <table class="data-table" id="analytics-table">
+        <thead>
+          <tr><th>Dumper</th><th>Cycles</th><th>Utilization</th><th>Avg Fill</th><th>Overload Rate</th><th>Efficiency</th></tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ===== FLEET MAP TAB ===== -->
+  <div class="tab-panel hidden" id="tab-map">
+    <div class="panel-wrap">
+      <div class="panel-header">
+        <h2>🗺 Fleet map</h2>
+        <p class="panel-sub">Live GPS position per dumper across the pit (loading zone → haul road → dump zone). Placeholder telemetry stands in for a real IoT Core / GPS feed — everything downstream is unchanged.</p>
+      </div>
+      <svg id="fleet-map-svg" viewBox="0 0 800 460" class="fleet-map-svg"></svg>
+    </div>
+  </div>
+
+  <!-- ===== NOTIFICATIONS TAB ===== -->
+  <div class="tab-panel hidden" id="tab-notifications">
+    <div class="panel-wrap">
+      <div class="panel-header">
+        <h2>🔔 Notification dispatch log</h2>
+        <p class="panel-sub">Simulated outbound alerts (webhook / email) fired for critical events — the integration point a real deployment would wire to Slack, SMTP, or SMS. Supervisor access and above.</p>
+      </div>
+      <div id="notifications-list" class="notifications-list"></div>
+    </div>
+  </div>
+
+  <!-- ===== ADMIN TAB ===== -->
+  <div class="tab-panel hidden" id="tab-admin">
+    <div class="panel-wrap">
+      <div class="panel-header">
+        <h2>🛡 Admin — users &amp; shift assignments</h2>
+        <p class="panel-sub">Create accounts, change roles, and assign operators to dumpers for a shift.</p>
+      </div>
+
+      <div class="admin-grid">
+        <div class="admin-card">
+          <h3>Users</h3>
+          <div id="users-list" class="users-list"></div>
+          <form id="create-user-form" class="admin-form">
+            <input type="text" id="new-username" placeholder="username" required />
+            <input type="password" id="new-password" placeholder="password (min 6 chars)" required />
+            <select id="new-role">
+              <option value="shovel_operator">Shovel Operator</option>
+              <option value="supervisor">Supervisor</option>
+              <option value="admin">Admin</option>
+            </select>
+            <button type="submit">+ Create user</button>
+          </form>
+          <div id="admin-user-error" class="login-error"></div>
+        </div>
+
+        <div class="admin-card">
+          <h3>Shift assignments</h3>
+          <div id="assignments-list" class="users-list"></div>
+          <form id="create-assignment-form" class="admin-form">
+            <select id="assign-dumper"></select>
+            <input type="text" id="assign-operator" placeholder="operator username" required />
+            <input type="text" id="assign-shift" placeholder="shift label (e.g. Night Shift)" value="Day Shift" />
+            <button type="submit">+ Assign</button>
+          </form>
+          <div id="admin-assign-error" class="login-error"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script src="dashboard.js"></script>
+</body>
+</html>
