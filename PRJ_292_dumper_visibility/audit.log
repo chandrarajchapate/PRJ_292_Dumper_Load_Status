@@ -43,3 +43,5 @@
 2026-11-26 12:25:05,284 | ACCESS_DENIED | user=operator role=shovel_operator endpoint=/api/notifications
 2026-11-26 12:25:06,759 | ACCESS_DENIED | user=operator role=shovel_operator endpoint=/api/notifications
 2026-11-26 12:25:10,277 | ACCESS_DENIED | user=operator role=shovel_operator endpoint=/api/notifications
+2026-12-02 22:31:30,129 | ACCESS_DENIED | user=operator role=shovel_operator endpoint=/api/notifications
+2026-12-02 22:31:32,295 | ACCESS_DENIED | user=operator role=shovel_operator endpoint=/api/notifications
